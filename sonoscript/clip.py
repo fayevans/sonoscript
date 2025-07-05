@@ -46,3 +46,19 @@ class AudioClip:
     def is_empty(self) -> bool:
         """Whether the clip holds any samples."""
         return self.num_samples == 0
+
+    def seconds_to_samples(self, seconds: float) -> int:
+        """Convert a time in seconds to a sample count (rounded)."""
+        return int(round(seconds * self.sample_rate))
+
+    def samples_to_seconds(self, n: int) -> float:
+        """Convert a sample count to seconds."""
+        return n / float(self.sample_rate)
+
+    def clamp_index(self, index: int) -> int:
+        """Clamp a sample index into ``[0, num_samples]``."""
+        return max(0, min(index, self.num_samples))
+
+    def with_samples(self, samples: np.ndarray) -> "AudioClip":
+        """Return a new clip with the same sample rate and different samples."""
+        return AudioClip(samples=samples, sample_rate=self.sample_rate)
