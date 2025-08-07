@@ -30,3 +30,31 @@ def test_seconds_sample_conversion_roundtrip():
     clip = AudioClip(np.zeros(100, dtype=np.float32), sample_rate=1000)
     assert clip.seconds_to_samples(0.05) == 50
     assert clip.samples_to_seconds(50) == pytest.approx(0.05)
+
+
+def test_slice_seconds_extracts_window():
+    clip = AudioClip(np.arange(1000, dtype=np.float32), sample_rate=1000)
+    window = clip.slice_seconds(0.1, 0.3)
+    assert window.num_samples == 200
+    assert window.samples[0] == pytest.approx(100.0)
+
+
+def test_slice_seconds_clamps_out_of_range():
+    clip = AudioClip(np.arange(100, dtype=np.float32), sample_rate=1000)
+    assert clip.slice_seconds(-1.0, 999.0).num_samples == 100
+    assert clip.slice_seconds(0.05, 0.01).is_empty
+
+
+def test_concat_joins_samples():
+    a = AudioClip(np.ones(10, dtype=np.float32), sample_rate=8000)
+    b = AudioClip(np.zeros(5, dtype=np.float32), sample_rate=8000)
+    joined = a.concat(b)
+    assert joined.num_samples == 15
+    assert (a + b).num_samples == 15
+
+
+def test_concat_rejects_sample_rate_mismatch():
+    a = AudioClip(np.ones(10, dtype=np.float32), sample_rate=8000)
+    b = AudioClip(np.ones(10, dtype=np.float32), sample_rate=16000)
+    with pytest.raises(ValueError):
+        a.concat(b)
