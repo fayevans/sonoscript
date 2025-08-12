@@ -89,3 +89,8 @@ class AudioClip:
 
     def __add__(self, other: AudioClip) -> AudioClip:
         return self.concat(other)
+
+    def apply_gain_db(self, gain_db: float) -> AudioClip:
+        """Scale amplitude by ``gain_db`` decibels (negative attenuates)."""
+        factor = float(10.0 ** (gain_db / 20.0))
+        return self.with_samples(self.samples * factor)
