@@ -21,6 +21,12 @@ class AudioClip:
     samples: np.ndarray
     sample_rate: int
 
+    @classmethod
+    def silence(cls, duration: float, sample_rate: int) -> AudioClip:
+        """Build a silent clip of ``duration`` seconds at ``sample_rate``."""
+        n = max(0, round(duration * sample_rate))
+        return cls(np.zeros(n, dtype=np.float32), sample_rate)
+
     def __post_init__(self) -> None:
         arr = np.ascontiguousarray(self.samples, dtype=np.float32)
         if arr.ndim != 1:
