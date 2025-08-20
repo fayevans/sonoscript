@@ -21,5 +21,8 @@ ignore = [
 [lint.per-file-ignores]
 "tests/*" = ["B011"]
 
+[lint.isort]
+known-first-party = ["sonoscript"]
+
 [format]
 quote-style = "double"
