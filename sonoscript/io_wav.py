@@ -37,3 +37,14 @@ def load_wav(path: str | Path) -> AudioClip:
         interleaved = interleaved.reshape(-1, channels).mean(axis=1)
     samples = interleaved.astype(np.float32) / 32768.0
     return AudioClip(samples=samples, sample_rate=frame_rate)
+
+
+def write_wav(path: str | Path, clip: AudioClip) -> None:
+    """Write ``clip`` to ``path`` as a mono 16-bit PCM WAV file."""
+    clipped = np.clip(clip.samples, -1.0, 1.0)
+    pcm = np.round(clipped * 32767.0).astype("<i2")
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(clip.sample_rate)
+        wav.writeframes(pcm.tobytes())
