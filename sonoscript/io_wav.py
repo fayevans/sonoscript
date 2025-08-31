@@ -6,8 +6,34 @@ sonoscript stays dependency-light on purpose: audio is exchanged as plain
 
 from __future__ import annotations
 
+import wave
+from pathlib import Path
+
 import numpy as np
+
+from .clip import AudioClip
 
 
 class WavError(ValueError):
     """Raised when a WAV file cannot be read or written."""
+
+
+def load_wav(path: str | Path) -> AudioClip:
+    """Read a 16-bit PCM WAV file into an :class:`AudioClip`.
+
+    Multi-channel files are down-mixed to mono by averaging the channels.
+    """
+    with wave.open(str(path), "rb") as wav:
+        if wav.getsampwidth() != 2:
+            raise WavError(
+                f"only 16-bit PCM WAV is supported, got {wav.getsampwidth() * 8}-bit"
+            )
+        channels = wav.getnchannels()
+        frame_rate = wav.getframerate()
+        raw = wav.readframes(wav.getnframes())
+
+    interleaved = np.frombuffer(raw, dtype="<i2")
+    if channels > 1:
+        interleaved = interleaved.reshape(-1, channels).mean(axis=1)
+    samples = interleaved.astype(np.float32) / 32768.0
+    return AudioClip(samples=samples, sample_rate=frame_rate)
