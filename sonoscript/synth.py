@@ -60,3 +60,39 @@ def normalize(samples: np.ndarray, peak: float = 1.0) -> np.ndarray:
     if largest == 0.0:
         return samples.astype(np.float32)
     return (samples * (peak / largest)).astype(np.float32)
+
+
+def adsr(
+    num_samples: int,
+    sample_rate: int,
+    attack: float = 0.01,
+    decay: float = 0.02,
+    sustain: float = 0.7,
+    release: float = 0.05,
+) -> np.ndarray:
+    """A classic attack/decay/sustain/release amplitude envelope.
+
+    Segment lengths are shrunk proportionally if the requested envelope is
+    longer than ``num_samples``, so the result always fits the buffer.
+    """
+    if num_samples <= 0:
+        return np.zeros(0, dtype=np.float32)
+
+    a = round(attack * sample_rate)
+    d = round(decay * sample_rate)
+    r = round(release * sample_rate)
+    if a + d + r > num_samples:
+        scale = num_samples / float(a + d + r)
+        a, d, r = int(a * scale), int(d * scale), int(r * scale)
+    s = num_samples - a - d - r
+
+    env = np.empty(num_samples, dtype=np.float32)
+    pos = 0
+    env[pos : pos + a] = np.linspace(0.0, 1.0, a, endpoint=False)
+    pos += a
+    env[pos : pos + d] = np.linspace(1.0, sustain, d, endpoint=False)
+    pos += d
+    env[pos : pos + s] = sustain
+    pos += s
+    env[pos : pos + r] = np.linspace(sustain, 0.0, r)
+    return env
