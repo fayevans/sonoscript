@@ -96,3 +96,19 @@ def adsr(
     pos += s
     env[pos : pos + r] = np.linspace(sustain, 0.0, r)
     return env
+
+
+def chirp(
+    f0: float,
+    f1: float,
+    duration: float,
+    sample_rate: int,
+    amplitude: float = 1.0,
+) -> np.ndarray:
+    """A tone whose frequency sweeps linearly from ``f0`` to ``f1`` Hz."""
+    t = _time_axis(duration, sample_rate)
+    if duration <= 0:
+        return np.zeros(0, dtype=np.float32)
+    rate = (f1 - f0) / (2.0 * duration)
+    phase = 2.0 * np.pi * (f0 * t + rate * t * t)
+    return (amplitude * np.sin(phase)).astype(np.float32)
