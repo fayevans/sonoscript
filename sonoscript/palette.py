@@ -87,6 +87,26 @@ def _noise(duration: float, sample_rate: int) -> np.ndarray:
     return (burst * env).astype(np.float32)
 
 
+@voice("click")
+def _click(duration: float, sample_rate: int) -> np.ndarray:
+    """A short percussive click: broadband noise with a sharp exponential decay."""
+    n = max(0, round(duration * sample_rate))
+    if n == 0:
+        return np.zeros(0, dtype=np.float32)
+    burst = synth.white_noise(duration, sample_rate, amplitude=0.9)
+    decay = np.exp(-np.arange(n, dtype=np.float64) / (0.01 * sample_rate))
+    return (burst * decay).astype(np.float32)
+
+
+@voice("chirp")
+def _chirp(duration: float, sample_rate: int) -> np.ndarray:
+    """An ascending frequency sweep."""
+    n = max(0, round(duration * sample_rate))
+    swept = synth.chirp(300.0, 2000.0, duration, sample_rate, amplitude=0.7)
+    env = synth.adsr(n, sample_rate, attack=0.01, decay=0.02, sustain=0.8, release=0.05)
+    return (swept * env).astype(np.float32)
+
+
 def _declick(samples: np.ndarray, sample_rate: int, fade: float = 0.005) -> np.ndarray:
     """Fade the very edges of a buffer to avoid clicks at the seams."""
     k = min(round(fade * sample_rate), samples.shape[0] // 2)
