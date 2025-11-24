@@ -50,6 +50,17 @@ class _Cursor:
         tok = self.next()
         return parse_time(tok.text, line=self.line_no, column=tok.column)
 
+    def gain(self) -> float:
+        """Read a gain value, tolerating a trailing ``dB`` unit."""
+        tok = self.next()
+        raw = tok.text.lower().removesuffix("db")
+        try:
+            return float(raw)
+        except ValueError:
+            raise ParseError(
+                f"invalid gain {tok.text!r}", self.line_no, tok.column
+            ) from None
+
 
 def parse_script(text: str) -> list[Command]:
     """Parse a whole script into an ordered list of commands."""
@@ -78,11 +89,31 @@ def _parse_insert(cur: _Cursor) -> Insert:
     voice = cur.word()
     cur.expect("at")
     at = cur.time()
-    return Insert(voice=voice, at=at)
+    gain_db = 0.0
+    duration: float | None = None
+    while not cur.at_end():
+        modifier = cur.word().lower()
+        if modifier == "gain":
+            gain_db = cur.gain()
+        elif modifier == "for":
+            duration = cur.time()
+        else:
+            raise ParseError(f"unexpected {modifier!r} in insert", cur.line_no)
+    return Insert(voice=voice, at=at, gain_db=gain_db, duration=duration)
 
 
 def _parse_delete(cur: _Cursor) -> Delete:
-    cur.expect("from")
+    tok = cur.next()
+    if tok.kind == "string":
+        # Label target: delete the detected event nearest a time.
+        cur.expect("near")
+        return Delete(label=tok.text, near=cur.time())
+    if tok.text.lower() != "from":
+        raise ParseError(
+            f"expected 'from' or a quoted label, got {tok.text!r}",
+            cur.line_no,
+            tok.column,
+        )
     start = cur.time()
     cur.expect("to")
     end = cur.time()
@@ -96,4 +127,11 @@ def _parse_replace(cur: _Cursor) -> Replace:
     end = cur.time()
     cur.expect("with")
     voice = cur.word()
-    return Replace(start=start, end=end, voice=voice)
+    gain_db = 0.0
+    while not cur.at_end():
+        modifier = cur.word().lower()
+        if modifier == "gain":
+            gain_db = cur.gain()
+        else:
+            raise ParseError(f"unexpected {modifier!r} in replace", cur.line_no)
+    return Replace(start=start, end=end, voice=voice, gain_db=gain_db)
