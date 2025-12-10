@@ -45,6 +45,13 @@ class Editor:
         self._edits.append(_PlannedEdit("delete", i, j, None))
         return self
 
+    def insert_event(self, event: np.ndarray, at: float) -> Editor:
+        """Queue splicing ``event`` into the clip at ``at`` seconds."""
+        pos = self.clip.seconds_to_samples(at)
+        audio = np.asarray(event, dtype=np.float32)
+        self._edits.append(_PlannedEdit("insert", pos, pos, audio))
+        return self
+
     def _span(self, start: float, end: float) -> tuple[int, int]:
         i = self.clip.clamp_index(self.clip.seconds_to_samples(start))
         j = self.clip.clamp_index(self.clip.seconds_to_samples(end))
