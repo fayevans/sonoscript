@@ -35,6 +35,9 @@ class _PlannedEdit:
 class Editor:
     """Collects edits against a starting clip and renders the result."""
 
+    #: Length of the equal-power crossfade applied at every seam, in seconds.
+    crossfade_seconds: float = 0.01
+
     def __init__(self, clip: AudioClip) -> None:
         self.clip = clip
         self._edits: list[_PlannedEdit] = []
@@ -76,8 +79,13 @@ class Editor:
         return ordered
 
     def render(self) -> AudioClip:
-        """Compile every queued edit into a new clip."""
+        """Compile every queued edit into a new clip.
+
+        Adjacent segments are stitched with a short equal-power crossfade so
+        that inserts, deletes and replacements do not leave audible clicks.
+        """
         samples = self.clip.samples
+        overlap = self.clip.seconds_to_samples(self.crossfade_seconds)
         segments: list[np.ndarray] = []
         cursor = 0
         for edit in self._ordered_edits():
@@ -86,5 +94,28 @@ class Editor:
                 segments.append(edit.event)
             cursor = edit.end
         segments.append(samples[cursor:])
-        joined = np.concatenate(segments) if segments else samples[:0]
-        return self.clip.with_samples(joined)
+
+        segments = [seg for seg in segments if seg.size > 0]
+        if not segments:
+            return self.clip.with_samples(samples[:0])
+        result = segments[0]
+        for segment in segments[1:]:
+            result = _equal_power_join(result, segment, overlap)
+        return self.clip.with_samples(result)
+
+
+def _equal_power_join(left: np.ndarray, right: np.ndarray, overlap: int) -> np.ndarray:
+    """Concatenate two buffers, crossfading over ``overlap`` samples.
+
+    The trailing ``overlap`` samples of ``left`` are mixed with the leading
+    ``overlap`` of ``right`` using complementary cosine/sine gains, which keeps
+    the summed power constant across the seam.
+    """
+    if overlap <= 0 or left.size == 0 or right.size == 0:
+        return np.concatenate([left, right])
+    k = int(min(overlap, left.size, right.size))
+    ramp = np.linspace(0.0, 1.0, k, dtype=np.float32)
+    fade_out = np.cos(ramp * (np.pi / 2.0))
+    fade_in = np.sin(ramp * (np.pi / 2.0))
+    blended = left[-k:] * fade_out + right[:k] * fade_in
+    return np.concatenate([left[:-k], blended, right[k:]])
