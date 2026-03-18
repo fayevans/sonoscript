@@ -63,3 +63,23 @@ def preserved_snr(
     if not ref_parts:
         return float("inf")
     return segmental_snr(np.concatenate(ref_parts), np.concatenate(test_parts))
+
+
+def seam_discontinuity(clip: AudioClip, seams: list[int], radius: int = 8) -> float:
+    """Mean sample-to-sample jump around each seam, averaged over all seams.
+
+    Values near zero mean the crossfades did their job; a large value flags an
+    audible click. Returns ``0.0`` when there are no seams.
+    """
+    if not seams:
+        return 0.0
+    samples = clip.samples
+    scores: list[float] = []
+    for seam in seams:
+        lo = max(1, seam - radius)
+        hi = min(samples.shape[0], seam + radius)
+        if hi - lo < 2:
+            continue
+        jumps = np.abs(np.diff(samples[lo:hi]))
+        scores.append(float(jumps.max()))
+    return float(np.mean(scores)) if scores else 0.0
