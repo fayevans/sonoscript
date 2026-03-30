@@ -14,7 +14,9 @@ to line the original and edited clips back up.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -139,3 +141,47 @@ def event_prf(
 
 def _ratio(numerator: int, denominator: int) -> float:
     return numerator / denominator if denominator else 1.0
+
+
+@dataclass(frozen=True)
+class EditReport:
+    """A compact summary of how an edit turned out."""
+
+    num_edits: int
+    input_seconds: float
+    output_seconds: float
+    preserved_snr_db: float
+    seam_discontinuity: float
+    num_seams: int
+
+    def to_dict(self) -> dict[str, Any]:
+        """A JSON-friendly view (non-finite SNR becomes ``None``)."""
+        snr = self.preserved_snr_db
+        return {
+            "num_edits": self.num_edits,
+            "input_seconds": round(self.input_seconds, 4),
+            "output_seconds": round(self.output_seconds, 4),
+            "preserved_snr_db": round(snr, 3) if math.isfinite(snr) else None,
+            "seam_discontinuity": round(self.seam_discontinuity, 6),
+            "num_seams": self.num_seams,
+        }
+
+
+def evaluate_edit(original: AudioClip, script: str) -> EditReport:
+    """Apply ``script`` to ``original`` and report on the result."""
+    from .dsl.parser import parse_script
+    from .editor import Editor
+
+    commands = parse_script(script)
+    editor = Editor(original)
+    editor.apply_all(commands)
+    edited = editor.render()
+    manifest = editor.manifest
+    return EditReport(
+        num_edits=len(commands),
+        input_seconds=original.duration_seconds,
+        output_seconds=edited.duration_seconds,
+        preserved_snr_db=preserved_snr(original, edited, manifest),
+        seam_discontinuity=seam_discontinuity(edited, manifest.seams()),
+        num_seams=len(manifest.seams()),
+    )
