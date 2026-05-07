@@ -45,9 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     detect_p.add_argument("-t", "--threshold", type=float, default=None)
     detect_p.set_defaults(func=_cmd_detect)
 
-    eval_p = sub.add_parser(
-        "evaluate", help="apply a script and print quality metrics as JSON"
-    )
+    eval_p = sub.add_parser("evaluate", help="apply a script and print quality metrics as JSON")
     eval_p.add_argument("input")
     eval_p.add_argument("-s", "--script")
     eval_p.add_argument("-e", "--edit", action="append")

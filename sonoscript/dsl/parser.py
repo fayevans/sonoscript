@@ -57,9 +57,7 @@ class _Cursor:
         try:
             return float(raw)
         except ValueError:
-            raise ParseError(
-                f"invalid gain {tok.text!r}", self.line_no, tok.column
-            ) from None
+            raise ParseError(f"invalid gain {tok.text!r}", self.line_no, tok.column) from None
 
 
 def parse_script(text: str) -> list[Command]:

@@ -1,6 +1,6 @@
 """Apply a script and print a JSON quality report.
 
-    python examples/evaluate_edits.py
+python examples/evaluate_edits.py
 """
 
 import json

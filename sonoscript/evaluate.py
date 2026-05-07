@@ -49,9 +49,7 @@ def segmental_snr(reference: np.ndarray, test: np.ndarray, frame_size: int = 102
     return float(np.mean(ratios)) if ratios else float("inf")
 
 
-def preserved_snr(
-    original: AudioClip, edited: AudioClip, manifest: EditManifest
-) -> float:
+def preserved_snr(original: AudioClip, edited: AudioClip, manifest: EditManifest) -> float:
     """Segmental SNR over the regions the edit was supposed to leave untouched.
 
     A high value means the edit was well localised — the audio away from the
