@@ -35,6 +35,12 @@ def test_parse_multiple_lines_skips_blank_lines():
     assert len(cmds) == 2
 
 
+def test_parse_skips_hash_comments():
+    script = "# lead-in bell\ninsert bell at 1.0s\n   # trailing note\n"
+    cmds = parse_script(script)
+    assert len(cmds) == 1
+
+
 def test_unknown_instruction_raises():
     with pytest.raises(ParseError):
         parse_script("frobnicate the audio")

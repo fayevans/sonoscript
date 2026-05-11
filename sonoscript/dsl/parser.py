@@ -64,6 +64,9 @@ def parse_script(text: str) -> list[Command]:
     """Parse a whole script into an ordered list of commands."""
     commands: list[Command] = []
     for line_no, raw in enumerate(text.splitlines(), start=1):
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
         tokens = tokenize(raw, line_no=line_no)
         if not tokens:
             continue
