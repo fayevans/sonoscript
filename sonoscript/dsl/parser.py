@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from .commands import Command, Delete, Insert, Replace
 from .errors import ParseError
-from .grammar import parse_time
+from .timespec import parse_time
 from .tokenizer import Token, tokenize
 
 
