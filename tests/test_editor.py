@@ -50,3 +50,12 @@ def test_manifest_tracks_segments_and_seams():
     editor.delete_region(0.4, 0.6).render()
     assert len(editor.manifest.segments) == 2
     assert editor.manifest.seams()
+
+
+def test_insert_past_end_is_clamped():
+    clip = _ramp(16000)  # one second long
+    event = np.full(800, 0.3, dtype=np.float32)
+    out = Editor(clip).insert_event(event, 10.0).render()
+    # The event is appended at the end rather than lost or erroring.
+    assert out.num_samples > clip.num_samples
+    assert np.max(np.abs(out.samples[-800:])) > 0.1
