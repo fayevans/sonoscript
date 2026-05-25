@@ -35,3 +35,8 @@ def test_min_duration_drops_blips():
     audio[100:180] = 0.9  # a ~5 ms spike
     clip = AudioClip(audio, 16000)
     assert detect_events(clip, min_duration=0.05) == []
+
+
+def test_silent_clip_yields_no_events():
+    clip = AudioClip(np.zeros(16000, dtype=np.float32), 16000)
+    assert detect_events(clip) == []

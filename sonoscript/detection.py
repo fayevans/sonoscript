@@ -13,6 +13,9 @@ import numpy as np
 from .clip import AudioClip
 from .events import SoundEvent
 
+#: RMS below this is treated as silence, so a silent clip yields no events.
+_SILENCE_FLOOR = 1e-6
+
 
 def _framed(
     clip: AudioClip, frame_seconds: float, hop_seconds: float
@@ -64,8 +67,13 @@ def detect_events(
     starts, frame, rms = _framed(clip, frame_seconds, hop_seconds)
     if rms.shape[0] == 0:
         return []
+    peak = float(rms.max())
+    if peak <= _SILENCE_FLOOR:
+        # Nothing above the noise floor — an adaptive threshold of ~0 would
+        # otherwise flag the whole clip as one giant event.
+        return []
     if threshold is None:
-        threshold = 0.15 * float(rms.max())
+        threshold = 0.15 * peak
 
     active = rms >= threshold
     events: list[SoundEvent] = []
