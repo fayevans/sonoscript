@@ -32,10 +32,12 @@ def float32_to_int16(samples: np.ndarray) -> np.ndarray:
     return np.round(clipped * 32767.0).astype("<i2")
 
 
-def load_wav(path: str | Path) -> AudioClip:
+def load_wav(path: str | Path, allow_downmix: bool = False) -> AudioClip:
     """Read a 16-bit PCM WAV file into an :class:`AudioClip`.
 
-    Multi-channel files are down-mixed to mono by averaging the channels.
+    sonoscript works on mono audio, so a multi-channel file raises
+    :class:`WavError` by default. Pass ``allow_downmix=True`` to average the
+    channels down to mono instead.
     """
     with wave.open(str(path), "rb") as wav:
         if wav.getsampwidth() != 2:
@@ -48,6 +50,11 @@ def load_wav(path: str | Path) -> AudioClip:
 
     interleaved = np.frombuffer(raw, dtype="<i2")
     if channels > 1:
+        if not allow_downmix:
+            raise WavError(
+                f"expected mono audio, got {channels} channels "
+                "(pass allow_downmix=True to average them)"
+            )
         interleaved = interleaved.reshape(-1, channels).mean(axis=1).astype("<i2")
     samples = int16_to_float32(interleaved)
     return AudioClip(samples=samples, sample_rate=frame_rate)
