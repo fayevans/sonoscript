@@ -1,5 +1,9 @@
 # sonoscript
 
+[![CI](https://github.com/fayevans/sonoscript/actions/workflows/ci.yml/badge.svg)](https://github.com/fayevans/sonoscript/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 Text-guided audio editing. Describe an edit in plain text and apply it to an
 audio clip — insert, delete or replace sound events, aligned to time.
 
@@ -50,6 +54,13 @@ replace from <time> to <time> with <voice>
 
 Voices come from a small built-in palette (`bell`, `beep`, `siren`,
 `noise`, `click`, `chirp`) — no audio assets required.
+
+## Documentation
+
+- [Instruction language reference](docs/dsl-reference.md)
+- [Architecture](docs/architecture.md) and [design notes](docs/design-notes.md)
+- [API reference](docs/api-reference.md)
+- Runnable [examples](examples/)
 
 ## License
 
