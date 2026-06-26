@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sonoscript"
-version = "0.0.2"
+version = "0.1.0"
 description = "Text-guided audio editing: insert, delete and replace sound events from plain-text instructions"
 readme = "README.md"
 requires-python = ">=3.9"
