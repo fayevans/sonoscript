@@ -36,3 +36,13 @@ class AudioClip:
 
     def __len__(self) -> int:
         return self.num_samples
+
+    @property
+    def duration_seconds(self) -> float:
+        """Length of the clip in seconds."""
+        return self.num_samples / float(self.sample_rate)
+
+    @property
+    def is_empty(self) -> bool:
+        """Whether the clip holds any samples."""
+        return self.num_samples == 0
