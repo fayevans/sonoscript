@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 from .clip import AudioClip
+from .events import SoundEvent
 
 
 def _framed(
@@ -42,3 +43,51 @@ def rms_envelope(
     starts, frame, rms = _framed(clip, frame_seconds, hop_seconds)
     times = (starts + frame / 2.0) / float(clip.sample_rate)
     return times, rms
+
+
+def detect_events(
+    clip: AudioClip,
+    threshold: float | None = None,
+    frame_seconds: float = 0.02,
+    hop_seconds: float = 0.01,
+    label: str = "event",
+) -> list[SoundEvent]:
+    """Detect sound events as runs of energy above ``threshold``.
+
+    When ``threshold`` is ``None`` it defaults to a fraction of the loudest
+    frame, which adapts to the overall level of the clip.
+    """
+    starts, frame, rms = _framed(clip, frame_seconds, hop_seconds)
+    if rms.shape[0] == 0:
+        return []
+    if threshold is None:
+        threshold = 0.15 * float(rms.max())
+
+    active = rms >= threshold
+    events: list[SoundEvent] = []
+    run_start: int | None = None
+    for i, loud in enumerate(active):
+        if loud and run_start is None:
+            run_start = i
+        elif not loud and run_start is not None:
+            events.append(_event(starts, frame, run_start, i - 1, clip, label, rms))
+            run_start = None
+    if run_start is not None:
+        events.append(_event(starts, frame, run_start, len(active) - 1, clip, label, rms))
+    return events
+
+
+def _event(
+    starts: np.ndarray,
+    frame: int,
+    first: int,
+    last: int,
+    clip: AudioClip,
+    label: str,
+    rms: np.ndarray,
+) -> SoundEvent:
+    sample_rate = clip.sample_rate
+    onset = float(starts[first]) / sample_rate
+    offset = min(clip.duration_seconds, float(starts[last] + frame) / sample_rate)
+    score = float(rms[first : last + 1].max())
+    return SoundEvent(label=label, onset=onset, offset=offset, score=score)
