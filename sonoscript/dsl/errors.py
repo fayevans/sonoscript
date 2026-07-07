@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 
 class ParseError(ValueError):
     """A malformed instruction.
@@ -15,8 +13,8 @@ class ParseError(ValueError):
     def __init__(
         self,
         message: str,
-        line: Optional[int] = None,
-        column: Optional[int] = None,
+        line: int | None = None,
+        column: int | None = None,
     ) -> None:
         self.message = message
         self.line = line

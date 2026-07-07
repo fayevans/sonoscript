@@ -7,7 +7,7 @@ resolved against a concrete clip by :class:`sonoscript.editor.Editor`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Union
+from typing import Union
 
 
 @dataclass(frozen=True)
@@ -17,7 +17,7 @@ class Insert:
     voice: str
     at: float
     gain_db: float = 0.0
-    duration: Optional[float] = None
+    duration: float | None = None
     fade: float = 0.01
 
 
@@ -29,10 +29,10 @@ class Delete:
     detected event with that label nearest to ``near`` seconds.
     """
 
-    start: Optional[float] = None
-    end: Optional[float] = None
-    label: Optional[str] = None
-    near: Optional[float] = None
+    start: float | None = None
+    end: float | None = None
+    label: str | None = None
+    near: float | None = None
     crossfade: float = 0.01
 
 
@@ -47,4 +47,5 @@ class Replace:
     crossfade: float = 0.01
 
 
+# A runtime alias, so it must stay ``Union`` — ``X | Y`` on classes needs 3.10+.
 Command = Union[Insert, Delete, Replace]
