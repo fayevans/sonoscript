@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
+from . import palette
 from ._version import __version__
+from .clip import AudioClip
+from .detection import detect_events
 from .editor import apply_script
 from .io_wav import load_wav, write_wav
 
@@ -26,6 +30,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     apply_p.add_argument("-o", "--output", help="output WAV path")
     apply_p.set_defaults(func=_cmd_apply)
+
+    render_p = sub.add_parser("render", help="synthesise a palette voice to a WAV file")
+    render_p.add_argument("voice")
+    render_p.add_argument("-d", "--duration", type=float, default=0.5)
+    render_p.add_argument("-r", "--rate", type=int, default=16000)
+    render_p.add_argument("-o", "--output", required=True)
+    render_p.set_defaults(func=_cmd_render)
+
+    detect_p = sub.add_parser("detect", help="list detected sound events in a WAV file")
+    detect_p.add_argument("input")
+    detect_p.add_argument("-t", "--threshold", type=float, default=None)
+    detect_p.set_defaults(func=_cmd_detect)
+
+    eval_p = sub.add_parser(
+        "evaluate", help="apply a script and print quality metrics as JSON"
+    )
+    eval_p.add_argument("input")
+    eval_p.add_argument("-s", "--script")
+    eval_p.add_argument("-e", "--edit", action="append")
+    eval_p.set_defaults(func=_cmd_evaluate)
 
     return parser
 
@@ -49,6 +73,33 @@ def _cmd_apply(args: argparse.Namespace) -> int:
     out = args.output or _edited_name(args.input)
     write_wav(out, edited)
     print(f"wrote {out} ({edited.duration_seconds:.2f}s)")
+    return 0
+
+
+def _cmd_render(args: argparse.Namespace) -> int:
+    audio = palette.render(args.voice, args.duration, args.rate)
+    write_wav(args.output, AudioClip(audio, args.rate))
+    print(f"wrote {args.output} ({args.duration:.2f}s of {args.voice})")
+    return 0
+
+
+def _cmd_detect(args: argparse.Namespace) -> int:
+    clip = load_wav(args.input)
+    events = detect_events(clip, threshold=args.threshold)
+    if not events:
+        print("(no events detected)")
+        return 0
+    for event in events:
+        print(f"{event.onset:8.3f}  {event.offset:8.3f}  {event.label}  ({event.score:.3f})")
+    return 0
+
+
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from . import evaluate as evaluation
+
+    clip = load_wav(args.input)
+    report = evaluation.evaluate_edit(clip, _read_script(args))
+    print(json.dumps(report.to_dict(), indent=2))
     return 0
 
 
