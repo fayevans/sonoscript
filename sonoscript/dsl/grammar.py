@@ -22,6 +22,4 @@ def parse_time(text: str, *, line: int | None = None, column: int | None = None)
             return float(raw[:-1])
     except ValueError:
         pass
-    raise ParseError(
-        f"invalid time {text!r} (expected e.g. '2.5s' or '500ms')", line, column
-    )
+    raise ParseError(f"invalid time {text!r} (expected e.g. '2.5s' or '500ms')", line, column)

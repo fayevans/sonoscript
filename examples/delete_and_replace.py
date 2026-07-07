@@ -1,6 +1,6 @@
 """Delete one region and replace another, then save the result.
 
-    python examples/delete_and_replace.py
+python examples/delete_and_replace.py
 """
 
 from pathlib import Path

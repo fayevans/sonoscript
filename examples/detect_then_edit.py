@@ -1,6 +1,6 @@
 """Detect sound events, then delete the first one.
 
-    python examples/detect_then_edit.py
+python examples/detect_then_edit.py
 """
 
 from pathlib import Path

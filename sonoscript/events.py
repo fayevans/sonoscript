@@ -23,9 +23,7 @@ class SoundEvent:
         if self.onset < 0:
             raise ValueError(f"onset must be >= 0, got {self.onset}")
         if self.offset < self.onset:
-            raise ValueError(
-                f"offset ({self.offset}) must be >= onset ({self.onset})"
-            )
+            raise ValueError(f"offset ({self.offset}) must be >= onset ({self.onset})")
 
     @property
     def duration(self) -> float:

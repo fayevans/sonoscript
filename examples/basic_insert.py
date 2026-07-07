@@ -1,6 +1,6 @@
 """Insert a bell into a synthesised backdrop and save the result.
 
-    python examples/basic_insert.py
+python examples/basic_insert.py
 """
 
 from pathlib import Path
