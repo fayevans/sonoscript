@@ -15,8 +15,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import palette
 from .clip import AudioClip
+from .dsl.commands import Command, Delete, Insert, Replace
+from .dsl.parser import parse_script
 from .manifest import EditManifest, Segment
+
+#: Duration used for an inserted voice when the instruction gives none.
+DEFAULT_EVENT_SECONDS = 0.3
 
 
 class EditError(ValueError):
@@ -63,6 +69,31 @@ class Editor:
         i, j = self._span(start, end)
         audio = np.asarray(event, dtype=np.float32)
         self._edits.append(_PlannedEdit("replace", i, j, audio))
+        return self
+
+    def apply(self, command: Command) -> Editor:
+        """Queue a parsed :mod:`~sonoscript.dsl.commands` command."""
+        rate = self.clip.sample_rate
+        if isinstance(command, Insert):
+            duration = command.duration or DEFAULT_EVENT_SECONDS
+            event = palette.render(command.voice, duration, rate)
+            return self.insert_event(_apply_gain(event, command.gain_db), command.at)
+        if isinstance(command, Replace):
+            duration = max(0.0, command.end - command.start)
+            event = palette.render(command.voice, duration, rate)
+            return self.replace_region(
+                command.start, command.end, _apply_gain(event, command.gain_db)
+            )
+        if isinstance(command, Delete):
+            if command.start is None or command.end is None:
+                raise EditError("delete needs an explicit region")
+            return self.delete_region(command.start, command.end)
+        raise EditError(f"unsupported command {command!r}")
+
+    def apply_all(self, commands: list[Command]) -> Editor:
+        """Queue a sequence of commands, in order."""
+        for command in commands:
+            self.apply(command)
         return self
 
     def _span(self, start: float, end: float) -> tuple[int, int]:
@@ -133,3 +164,22 @@ def _equal_power_join(left: np.ndarray, right: np.ndarray, overlap: int) -> np.n
     fade_in = np.sin(ramp * (np.pi / 2.0))
     blended = left[-k:] * fade_out + right[:k] * fade_in
     return np.concatenate([left[:-k], blended, right[k:]])
+
+
+def _apply_gain(samples: np.ndarray, gain_db: float) -> np.ndarray:
+    """Scale ``samples`` by ``gain_db`` decibels."""
+    if gain_db == 0.0:
+        return samples
+    return (samples * float(10.0 ** (gain_db / 20.0))).astype(np.float32)
+
+
+def apply_script(clip: AudioClip, script: str) -> AudioClip:
+    """Parse ``script`` and apply every instruction to ``clip``.
+
+    This is the one-call entry point most users want::
+
+        edited = apply_script(clip, "insert bell at 2.0s")
+    """
+    editor = Editor(clip)
+    editor.apply_all(parse_script(script))
+    return editor.render()
