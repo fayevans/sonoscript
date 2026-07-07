@@ -52,6 +52,13 @@ class Editor:
         self._edits.append(_PlannedEdit("insert", pos, pos, audio))
         return self
 
+    def replace_region(self, start: float, end: float, event: np.ndarray) -> Editor:
+        """Queue swapping the region ``[start, end)`` for ``event``."""
+        i, j = self._span(start, end)
+        audio = np.asarray(event, dtype=np.float32)
+        self._edits.append(_PlannedEdit("replace", i, j, audio))
+        return self
+
     def _span(self, start: float, end: float) -> tuple[int, int]:
         i = self.clip.clamp_index(self.clip.seconds_to_samples(start))
         j = self.clip.clamp_index(self.clip.seconds_to_samples(end))
