@@ -14,9 +14,12 @@ to line the original and edited clips back up.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from .clip import AudioClip
+from .events import SoundEvent
 from .manifest import EditManifest
 
 _EPS = 1e-10
@@ -83,3 +86,56 @@ def seam_discontinuity(clip: AudioClip, seams: list[int], radius: int = 8) -> fl
         jumps = np.abs(np.diff(samples[lo:hi]))
         scores.append(float(jumps.max()))
     return float(np.mean(scores)) if scores else 0.0
+
+
+@dataclass(frozen=True)
+class PrecisionRecall:
+    """Detection scores against a set of reference events."""
+
+    precision: float
+    recall: float
+    f1: float
+    true_positives: int
+    predicted: int
+    reference: int
+
+
+def event_prf(
+    predicted: list[SoundEvent],
+    reference: list[SoundEvent],
+    tolerance: float = 0.1,
+) -> PrecisionRecall:
+    """Match ``predicted`` events to ``reference`` events by onset time.
+
+    Each reference event may be matched at most once, to the nearest predicted
+    onset within ``tolerance`` seconds. Returns precision, recall and F1.
+    """
+    matched: set[int] = set()
+    true_positives = 0
+    for event in predicted:
+        best_j: int | None = None
+        best_distance = tolerance
+        for j, ref in enumerate(reference):
+            if j in matched:
+                continue
+            distance = abs(event.onset - ref.onset)
+            if distance <= best_distance:
+                best_distance = distance
+                best_j = j
+        if best_j is not None:
+            matched.add(best_j)
+            true_positives += 1
+
+    false_positives = len(predicted) - true_positives
+    false_negatives = len(reference) - true_positives
+    precision = _ratio(true_positives, true_positives + false_positives)
+    recall = _ratio(true_positives, true_positives + false_negatives)
+    denom = precision + recall
+    f1 = (2.0 * precision * recall / denom) if denom else 0.0
+    return PrecisionRecall(
+        precision, recall, f1, true_positives, len(predicted), len(reference)
+    )
+
+
+def _ratio(numerator: int, denominator: int) -> float:
+    return numerator / denominator if denominator else 1.0
