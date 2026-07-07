@@ -11,9 +11,28 @@ from dataclasses import dataclass
 import numpy as np
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class AudioClip:
-    """A mono audio buffer with an associated sample rate."""
+    """A mono audio buffer with an associated sample rate.
+
+    ``samples`` is coerced to a contiguous 1-D ``float32`` array on construction.
+    """
 
     samples: np.ndarray
     sample_rate: int
+
+    def __post_init__(self) -> None:
+        arr = np.ascontiguousarray(self.samples, dtype=np.float32)
+        if arr.ndim != 1:
+            raise ValueError(f"samples must be 1-D (mono), got {arr.ndim}-D")
+        if self.sample_rate <= 0:
+            raise ValueError(f"sample_rate must be positive, got {self.sample_rate}")
+        object.__setattr__(self, "samples", arr)
+
+    @property
+    def num_samples(self) -> int:
+        """Number of samples in the clip."""
+        return int(self.samples.shape[0])
+
+    def __len__(self) -> int:
+        return self.num_samples
