@@ -13,3 +13,5 @@ python examples/basic_insert.py
 | Script | What it shows |
 | --- | --- |
 | `basic_insert.py` | Insert a single sound event from a one-line instruction. |
+| `delete_and_replace.py` | Remove one region and swap another for a palette voice. |
+| `detect_then_edit.py` | Detect events with the energy detector, then edit one out. |
