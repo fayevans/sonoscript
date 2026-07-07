@@ -43,3 +43,28 @@ def test_load_rejects_non_pcm16(tmp_path):
 
     with pytest.raises(WavError):
         load_wav(path)
+
+
+def _write_stereo(path):
+    import wave
+
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(2)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(np.zeros(64, dtype="<i2").tobytes())
+
+
+def test_stereo_rejected_by_default(tmp_path):
+    path = tmp_path / "stereo.wav"
+    _write_stereo(path)
+    with pytest.raises(WavError):
+        load_wav(path)
+
+
+def test_stereo_downmix_when_allowed(tmp_path):
+    path = tmp_path / "stereo.wav"
+    _write_stereo(path)
+    clip = load_wav(path, allow_downmix=True)
+    assert clip.sample_rate == 16000
+    assert clip.num_samples == 32
