@@ -51,11 +51,15 @@ def detect_events(
     frame_seconds: float = 0.02,
     hop_seconds: float = 0.01,
     label: str = "event",
+    min_duration: float = 0.05,
+    merge_gap: float = 0.03,
 ) -> list[SoundEvent]:
     """Detect sound events as runs of energy above ``threshold``.
 
     When ``threshold`` is ``None`` it defaults to a fraction of the loudest
-    frame, which adapts to the overall level of the clip.
+    frame, which adapts to the overall level of the clip. Events closer together
+    than ``merge_gap`` are merged, and events shorter than ``min_duration`` are
+    dropped as noise.
     """
     starts, frame, rms = _framed(clip, frame_seconds, hop_seconds)
     if rms.shape[0] == 0:
@@ -74,7 +78,28 @@ def detect_events(
             run_start = None
     if run_start is not None:
         events.append(_event(starts, frame, run_start, len(active) - 1, clip, label, rms))
-    return events
+
+    events = _merge_close(events, merge_gap)
+    return [event for event in events if event.duration >= min_duration]
+
+
+def _merge_close(events: list[SoundEvent], gap: float) -> list[SoundEvent]:
+    """Merge same-label events separated by less than ``gap`` seconds."""
+    if not events:
+        return events
+    merged = [events[0]]
+    for event in events[1:]:
+        last = merged[-1]
+        if event.label == last.label and event.onset - last.offset <= gap:
+            merged[-1] = SoundEvent(
+                label=last.label,
+                onset=last.onset,
+                offset=event.offset,
+                score=max(last.score, event.score),
+            )
+        else:
+            merged.append(event)
+    return merged
 
 
 def _event(
