@@ -12,6 +12,8 @@ from collections.abc import Callable
 
 import numpy as np
 
+from . import synth
+
 VoiceFn = Callable[[float, int], np.ndarray]
 
 _VOICES: dict[str, VoiceFn] = {}
@@ -44,3 +46,22 @@ def render(name: str, duration: float, sample_rate: int) -> np.ndarray:
         known = ", ".join(available()) or "(none registered)"
         raise PaletteError(f"unknown voice {name!r}; known voices: {known}") from None
     return fn(duration, sample_rate)
+
+
+@voice("bell")
+def _bell(duration: float, sample_rate: int) -> np.ndarray:
+    """A struck bell: a fundamental plus an inharmonic partial, decaying fast."""
+    n = max(0, round(duration * sample_rate))
+    fundamental = synth.sine(660.0, duration, sample_rate, amplitude=0.7)
+    partial = synth.sine(660.0 * 2.76, duration, sample_rate, amplitude=0.3)
+    env = synth.adsr(n, sample_rate, attack=0.002, decay=duration, sustain=0.0, release=0.0)
+    return ((fundamental + partial) * env).astype(np.float32)
+
+
+@voice("beep")
+def _beep(duration: float, sample_rate: int) -> np.ndarray:
+    """A clean electronic beep."""
+    n = max(0, round(duration * sample_rate))
+    tone = synth.sine(1000.0, duration, sample_rate, amplitude=0.8)
+    env = synth.adsr(n, sample_rate, attack=0.005, decay=0.01, sustain=0.9, release=0.02)
+    return (tone * env).astype(np.float32)
