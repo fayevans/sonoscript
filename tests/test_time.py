@@ -1,7 +1,7 @@
 import pytest
 
 from sonoscript.dsl.errors import ParseError
-from sonoscript.dsl.grammar import parse_time
+from sonoscript.dsl.timespec import parse_time
 
 
 def test_seconds_suffix():

@@ -20,7 +20,7 @@ dependency is NumPy.
 | `io_wav` | Read and write 16-bit PCM WAV with the standard-library `wave`. |
 | `synth` | Deterministic signal generators (sine, square, noise, ADSR, chirp). |
 | `palette` | A registry mapping names (`bell`, `siren`, …) to rendered sounds. |
-| `dsl` | The instruction language: `tokenizer`, time `grammar`, `parser`, `commands`. |
+| `dsl` | The instruction language: `tokenizer`, `timespec`, `parser`, `commands`. |
 | `editor` | Compiles commands into waveform surgery and an `EditManifest`. |
 | `manifest` | Provenance of an edited clip: which samples were kept vs. inserted. |
 | `detection` | Energy-based onset/offset detection, used to resolve label targets. |
