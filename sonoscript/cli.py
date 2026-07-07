@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
+
 from . import palette
 from ._version import __version__
 from .clip import AudioClip
@@ -50,6 +52,13 @@ def build_parser() -> argparse.ArgumentParser:
     eval_p.add_argument("-s", "--script")
     eval_p.add_argument("-e", "--edit", action="append")
     eval_p.set_defaults(func=_cmd_evaluate)
+
+    info_p = sub.add_parser("info", help="print basic facts about a WAV file")
+    info_p.add_argument("input")
+    info_p.set_defaults(func=_cmd_info)
+
+    voices_p = sub.add_parser("list-voices", help="list the built-in palette voices")
+    voices_p.set_defaults(func=_cmd_list_voices)
 
     return parser
 
@@ -100,6 +109,22 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     clip = load_wav(args.input)
     report = evaluation.evaluate_edit(clip, _read_script(args))
     print(json.dumps(report.to_dict(), indent=2))
+    return 0
+
+
+def _cmd_info(args: argparse.Namespace) -> int:
+    clip = load_wav(args.input)
+    peak = float(np.max(np.abs(clip.samples))) if clip.num_samples else 0.0
+    print(f"sample_rate : {clip.sample_rate} Hz")
+    print(f"duration    : {clip.duration_seconds:.3f} s")
+    print(f"samples     : {clip.num_samples}")
+    print(f"peak        : {peak:.4f}")
+    return 0
+
+
+def _cmd_list_voices(args: argparse.Namespace) -> int:
+    for name in palette.available():
+        print(name)
     return 0
 
 
