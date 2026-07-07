@@ -94,3 +94,21 @@ class AudioClip:
         """Scale amplitude by ``gain_db`` decibels (negative attenuates)."""
         factor = float(10.0 ** (gain_db / 20.0))
         return self.with_samples(self.samples * factor)
+
+    def fade_in(self, seconds: float) -> AudioClip:
+        """Apply a linear fade-in over the first ``seconds`` of the clip."""
+        n = min(self.seconds_to_samples(seconds), self.num_samples)
+        if n <= 0:
+            return self
+        out = self.samples.copy()
+        out[:n] *= np.linspace(0.0, 1.0, n, dtype=np.float32)
+        return self.with_samples(out)
+
+    def fade_out(self, seconds: float) -> AudioClip:
+        """Apply a linear fade-out over the last ``seconds`` of the clip."""
+        n = min(self.seconds_to_samples(seconds), self.num_samples)
+        if n <= 0:
+            return self
+        out = self.samples.copy()
+        out[-n:] *= np.linspace(1.0, 0.0, n, dtype=np.float32)
+        return self.with_samples(out)
