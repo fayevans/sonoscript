@@ -20,7 +20,8 @@ replace from 3.0s to 3.4s with beep
 def main() -> None:
     sample_rate = 16000
     t = np.arange(5 * sample_rate) / sample_rate
-    clip = ss.AudioClip((0.08 * np.sin(2.0 * np.pi * 160.0 * t)).astype(np.float32), sample_rate)
+    bed = (0.08 * np.sin(2.0 * np.pi * 160.0 * t)).astype(np.float32)
+    clip = ss.AudioClip(bed, sample_rate)
 
     report = ss.evaluate_edit(clip, SCRIPT)
     print(json.dumps(report.to_dict(), indent=2))
