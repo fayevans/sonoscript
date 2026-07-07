@@ -74,3 +74,18 @@ class AudioClip:
         if j < i:
             j = i
         return self.with_samples(self.samples[i:j])
+
+    def concat(self, other: AudioClip) -> AudioClip:
+        """Join ``other`` onto the end of this clip.
+
+        The clips must share a sample rate.
+        """
+        if other.sample_rate != self.sample_rate:
+            raise ValueError(
+                "cannot concatenate clips with different sample rates "
+                f"({self.sample_rate} vs {other.sample_rate})"
+            )
+        return self.with_samples(np.concatenate([self.samples, other.samples]))
+
+    def __add__(self, other: AudioClip) -> AudioClip:
+        return self.concat(other)
