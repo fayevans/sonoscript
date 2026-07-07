@@ -49,7 +49,7 @@ class AudioClip:
 
     def seconds_to_samples(self, seconds: float) -> int:
         """Convert a time in seconds to a sample count (rounded)."""
-        return int(round(seconds * self.sample_rate))
+        return round(seconds * self.sample_rate)
 
     def samples_to_seconds(self, n: int) -> float:
         """Convert a sample count to seconds."""
@@ -59,6 +59,18 @@ class AudioClip:
         """Clamp a sample index into ``[0, num_samples]``."""
         return max(0, min(index, self.num_samples))
 
-    def with_samples(self, samples: np.ndarray) -> "AudioClip":
+    def with_samples(self, samples: np.ndarray) -> AudioClip:
         """Return a new clip with the same sample rate and different samples."""
         return AudioClip(samples=samples, sample_rate=self.sample_rate)
+
+    def slice_seconds(self, start: float, end: float) -> AudioClip:
+        """Return the region ``[start, end)`` seconds as a new clip.
+
+        Both bounds are clamped into the clip; a reversed or empty window
+        yields an empty clip rather than raising.
+        """
+        i = self.clamp_index(self.seconds_to_samples(start))
+        j = self.clamp_index(self.seconds_to_samples(end))
+        if j < i:
+            j = i
+        return self.with_samples(self.samples[i:j])
