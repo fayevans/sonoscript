@@ -59,8 +59,12 @@ class Editor:
         return self
 
     def insert_event(self, event: np.ndarray, at: float) -> Editor:
-        """Queue splicing ``event`` into the clip at ``at`` seconds."""
-        pos = self.clip.seconds_to_samples(at)
+        """Queue splicing ``event`` into the clip at ``at`` seconds.
+
+        A position past the end of the clip is clamped to the end, so an insert
+        never lands out of bounds.
+        """
+        pos = self.clip.clamp_index(self.clip.seconds_to_samples(at))
         audio = np.asarray(event, dtype=np.float32)
         self._edits.append(_PlannedEdit("insert", pos, pos, audio))
         return self
