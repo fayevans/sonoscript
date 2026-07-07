@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .clip import AudioClip
+from .manifest import EditManifest, Segment
 
 
 class EditError(ValueError):
@@ -41,6 +42,8 @@ class Editor:
     def __init__(self, clip: AudioClip) -> None:
         self.clip = clip
         self._edits: list[_PlannedEdit] = []
+        #: Populated by :meth:`render` with the provenance of the last result.
+        self.manifest = EditManifest(sample_rate=clip.sample_rate)
 
     def delete_region(self, start: float, end: float) -> Editor:
         """Queue removal of the region ``[start, end)`` seconds."""
@@ -86,21 +89,32 @@ class Editor:
         """
         samples = self.clip.samples
         overlap = self.clip.seconds_to_samples(self.crossfade_seconds)
-        segments: list[np.ndarray] = []
+
+        raw: list[tuple[np.ndarray, str, tuple[int, int] | None]] = []
         cursor = 0
         for edit in self._ordered_edits():
-            segments.append(samples[cursor : edit.start])
+            raw.append((samples[cursor : edit.start], "keep", (cursor, edit.start)))
             if edit.event is not None:
-                segments.append(edit.event)
+                raw.append((edit.event, "insert", None))
             cursor = edit.end
-        segments.append(samples[cursor:])
+        raw.append((samples[cursor:], "keep", (cursor, self.clip.num_samples)))
+        raw = [item for item in raw if item[0].size > 0]
 
-        segments = [seg for seg in segments if seg.size > 0]
-        if not segments:
+        manifest = EditManifest(self.clip.sample_rate, crossfade=max(0, overlap))
+        if not raw:
+            self.manifest = manifest
             return self.clip.with_samples(samples[:0])
-        result = segments[0]
-        for segment in segments[1:]:
-            result = _equal_power_join(result, segment, overlap)
+
+        audio, kind, origin = raw[0]
+        result = audio
+        manifest.segments.append(Segment(kind, (0, result.size), origin))
+        for audio, kind, origin in raw[1:]:
+            k = int(min(overlap, result.size, audio.size)) if overlap > 0 else 0
+            start = result.size - k
+            result = _equal_power_join(result, audio, overlap)
+            manifest.segments.append(Segment(kind, (start, result.size), origin))
+
+        self.manifest = manifest
         return self.clip.with_samples(result)
 
 
