@@ -17,6 +17,7 @@ import numpy as np
 
 from . import palette
 from .clip import AudioClip
+from .detection import detect_events
 from .dsl.commands import Command, Delete, Insert, Replace
 from .dsl.parser import parse_script
 from .manifest import EditManifest, Segment
@@ -85,10 +86,23 @@ class Editor:
                 command.start, command.end, _apply_gain(event, command.gain_db)
             )
         if isinstance(command, Delete):
+            if command.label is not None:
+                return self._delete_label(command.label, command.near)
             if command.start is None or command.end is None:
-                raise EditError("delete needs an explicit region")
+                raise EditError("delete needs an explicit region or a label")
             return self.delete_region(command.start, command.end)
         raise EditError(f"unsupported command {command!r}")
+
+    def _delete_label(self, label: str, near: float | None) -> Editor:
+        """Delete the detected event with ``label`` nearest ``near`` seconds."""
+        events = detect_events(self.clip, label=label)
+        if not events:
+            raise EditError(f"no sound events detected for label {label!r}")
+        if near is None:
+            target = events[0]
+        else:
+            target = min(events, key=lambda event: abs(event.midpoint - near))
+        return self.delete_region(target.onset, target.offset)
 
     def apply_all(self, commands: list[Command]) -> Editor:
         """Queue a sequence of commands, in order."""
