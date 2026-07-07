@@ -16,11 +16,21 @@ def test_milliseconds():
     assert parse_time("500ms") == pytest.approx(0.5)
 
 
+def test_mm_ss():
+    assert parse_time("1:30") == pytest.approx(90.0)
+    assert parse_time("0:04.5") == pytest.approx(4.5)
+
+
+def test_bare_seconds():
+    assert parse_time("2") == pytest.approx(2.0)
+    assert parse_time("2.5") == pytest.approx(2.5)
+
+
 def test_invalid_raises():
     with pytest.raises(ParseError):
         parse_time("soon")
 
 
-def test_bare_number_requires_unit():
+def test_garbage_with_colon_raises():
     with pytest.raises(ParseError):
-        parse_time("2.0")
+        parse_time("a:b")
