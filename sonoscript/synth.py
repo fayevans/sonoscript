@@ -51,17 +51,6 @@ def white_noise(
     return (amplitude * rng.uniform(-1.0, 1.0, n)).astype(np.float32)
 
 
-def normalize(samples: np.ndarray, peak: float = 1.0) -> np.ndarray:
-    """Scale ``samples`` so their largest magnitude equals ``peak``.
-
-    A silent buffer is returned unchanged.
-    """
-    largest = float(np.max(np.abs(samples))) if samples.size else 0.0
-    if largest == 0.0:
-        return samples.astype(np.float32)
-    return (samples * (peak / largest)).astype(np.float32)
-
-
 def adsr(
     num_samples: int,
     sample_rate: int,
